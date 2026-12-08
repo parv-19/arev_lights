@@ -206,3 +206,25 @@
     scrollbar-width: none;
   }
 }
+
+/* Instagram profile embed (Project Glimpses): crop the profile header and the
+   empty footer so only the post grid shows, and ask the iframe for its dark
+   theme. Inline styles set by Instagram's embed.js need !important. */
+.ig-profile-grid .instagram-media,
+.ig-profile-grid iframe.instagram-media-rendered {
+  display: block !important;
+  width: calc(100% + 2px) !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  margin: calc(-1 * var(--ig-crop-top, 0px)) -1px calc(-1 * var(--ig-crop-bottom, 0px)) !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  color-scheme: dark;
+}
+
+/* Before embed.js renders, show the fallback link without cropping. */
+.ig-profile-grid blockquote.instagram-media {
+  margin: 0 !important;
+}

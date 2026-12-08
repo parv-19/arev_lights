@@ -35,6 +35,13 @@ export function normalizeInstagramUrl(url: string) {
   }
 }
 
+/** "https://instagram.com/arevlights?igsh=…" → "https://www.instagram.com/arevlights/" ("" if not a profile link). */
+export function getInstagramProfileUrl(url?: string) {
+  const handle = getInstagramHandle(url);
+  if (!handle || !url || !isInstagramUrl(url)) return "";
+  return `https://www.instagram.com/${handle.slice(1)}/`;
+}
+
 export function getInstagramHandle(url?: string) {
   if (!url) return "";
 

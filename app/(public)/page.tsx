@@ -4,14 +4,12 @@ import BrandLogosSlider from "@/components/public/home/BrandLogosSlider";
 import GlimpsesSection from "@/components/public/home/GlimpsesSection";
 import BrochuresSection from "@/components/public/home/BrochuresSection";
 import TestimonialsSlider from "@/components/public/home/TestimonialsSlider";
-import InstagramSection from "@/components/public/home/InstagramSection";
 import InquiryCTASection from "@/components/public/home/InquiryCTASection";
 import type { Metadata } from "next";
 import dbConnect from "@/lib/db";
 import Brand from "@/models/Brand";
 import Testimonial from "@/models/Testimonial";
 import Brochure from "@/models/Brochure";
-import Glimpse from "@/models/Glimpse";
 import SiteSettings from "@/models/SiteSettings";
 import HomepageSection from "@/models/HomepageSection";
 
@@ -68,18 +66,6 @@ interface TestimonialView {
   sortOrder: number;
 }
 
-interface GlimpseView {
-  _id: string;
-  title: string;
-  description?: string;
-  videoUrl: string;
-  thumbnail?: {
-    url: string;
-    publicId?: string;
-  };
-  isVisible: boolean;
-}
-
 interface HomepageSectionRecord {
   sectionKey: string;
   data?: {
@@ -128,18 +114,10 @@ export default async function HomePage() {
   const cleanData = <T,>(data: T): T => JSON.parse(JSON.stringify(data)) as T;
   const asArray = <T,>(value: unknown): T[] => (Array.isArray(value) ? (value as T[]) : []);
 
-  const [brands, testimonials, brochures, glimpses, instagramReels, settingsObj] = await Promise.all([
+  const [brands, testimonials, brochures, settingsObj] = await Promise.all([
     Brand.find({ isActive: true }).sort({ sortOrder: 1 }).lean(),
     Testimonial.find({ isVisible: true }).sort({ sortOrder: 1 }).lean(),
     Brochure.find({ isVisible: true }).populate("category").sort({ sortOrder: 1 }).limit(6).lean(),
-    Glimpse.find({ isVisible: true }).sort({ sortOrder: 1 }).limit(3).lean(),
-    Glimpse.find({
-      isVisible: true,
-      videoUrl: { $regex: "instagram\\.com", $options: "i" },
-    })
-      .sort({ sortOrder: 1 })
-      .limit(4)
-      .lean(),
     SiteSettings.findOne({}).lean(),
   ]);
 
@@ -152,8 +130,6 @@ export default async function HomePage() {
   const homepageBrands = asArray<BrandView>(cleanData(brands));
   const homepageBrochures = asArray<BrochureView>(cleanData(brochures));
   const homepageTestimonials = asArray<TestimonialView>(cleanData(testimonials));
-  const homepageGlimpses = asArray<GlimpseView>(cleanData(glimpses));
-  const homepageInstagramReels = asArray<GlimpseView>(cleanData(instagramReels));
   const showWhyArev = settings?.showWhyArev !== false;
 
   return (
@@ -161,13 +137,9 @@ export default async function HomePage() {
       {isSectionActive("hero_banners") && <HeroCarousel banners={homepageBanners} />}
       {isSectionActive("why_arev") && showWhyArev && <WhyArev />}
       {isSectionActive("partner_logos") && <BrandLogosSlider brands={homepageBrands} />}
-      <GlimpsesSection glimpses={homepageGlimpses} />
+      <GlimpsesSection instagramUrl={settings?.socialLinks?.instagram} />
       {isSectionActive("brochures") && <BrochuresSection brochures={homepageBrochures} />}
       {isSectionActive("testimonials") && <TestimonialsSlider testimonials={homepageTestimonials} />}
-      <InstagramSection
-        instagramReels={homepageInstagramReels}
-        instagramProfileUrl={settings?.socialLinks?.instagram}
-      />
       {isSectionActive("inquiry_cta") && <InquiryCTASection />}
     </>
   );
