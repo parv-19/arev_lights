@@ -36,14 +36,45 @@ type Bucket = InstanceType<typeof mongoose.mongo.GridFSBucket>;
 const migrated = new Map<string, string>(); // cloudinary url -> new media id
 const failed: { collection: string; id: string; url: string; reason: string }[] = [];
 
+// If Cloudinary refuses (e.g. locked account), recover the image from the live
+// site's Next.js image-optimizer cache, preferring the largest cached size.
+const FALLBACK_SITE = (process.env.MIGRATE_FALLBACK_SITE || "https://arevlights.com").replace(/\/$/, "");
+const FALLBACK_WIDTHS = [3840, 2048, 1920, 1200, 1080, 828, 750, 640, 384, 256, 128, 96, 64, 48];
+const FALLBACK_QUALITIES = [75, 80, 85, 90, 100, 70, 60];
+const FALLBACK_ACCEPTS = ["image/avif,image/webp,image/*,*/*;q=0.8", "image/webp,image/*,*/*;q=0.8", "image/*"];
+
+async function fetchAsset(url: string): Promise<{ buffer: Buffer; contentType: string; source: string }> {
+  const direct = await fetch(url);
+  if (direct.ok) {
+    return {
+      buffer: Buffer.from(await direct.arrayBuffer()),
+      contentType: direct.headers.get("content-type") || "application/octet-stream",
+      source: "cloudinary",
+    };
+  }
+
+  for (const w of FALLBACK_WIDTHS) {
+    for (const q of FALLBACK_QUALITIES) {
+      for (const accept of FALLBACK_ACCEPTS) {
+        const res = await fetch(`${FALLBACK_SITE}/_next/image?url=${encodeURIComponent(url)}&w=${w}&q=${q}`, {
+          headers: { Accept: accept },
+        });
+        const type = res.headers.get("content-type") || "";
+        if (res.ok && type.startsWith("image/")) {
+          return { buffer: Buffer.from(await res.arrayBuffer()), contentType: type, source: `site cache w=${w} q=${q}` };
+        }
+      }
+    }
+  }
+  throw new Error(`Cloudinary HTTP ${direct.status}, not in site image cache either`);
+}
+
 async function copyToDb(bucket: Bucket, url: string): Promise<string> {
   const cached = migrated.get(url);
   if (cached) return cached;
 
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const contentType = res.headers.get("content-type") || "application/octet-stream";
-  const buffer = Buffer.from(await res.arrayBuffer());
+  const { buffer, contentType, source } = await fetchAsset(url);
+  console.log(`   ✓ ${url.split("/").slice(-2).join("/")} ← ${source} (${Math.round(buffer.length / 1024)} KB)`);
   const filename = decodeURIComponent(new URL(url).pathname.split("/").pop() || "file");
   const folder = url.match(/\/upload\/(?:v\d+\/)?(.+)\/[^/]+$/)?.[1] || "arev-lights";
 
