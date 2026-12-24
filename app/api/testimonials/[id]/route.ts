@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Testimonial from "@/models/Testimonial";
 import { requireAdminSession } from "@/lib/auth";
-import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { deleteMedia } from "@/lib/media";
 import { revalidatePath } from "next/cache";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -32,7 +32,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const { id } = await params;
     const t = await Testimonial.findById(id);
     if (!t) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
-    if (t.image?.publicId) await deleteFromCloudinary(t.image.publicId);
+    if (t.image?.publicId) await deleteMedia(t.image.publicId);
     await Testimonial.findByIdAndDelete(id);
     revalidatePath("/");
     return NextResponse.json({ success: true, message: "Deleted" });

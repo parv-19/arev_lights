@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Product from "@/models/Product";
-import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { deleteMedia } from "@/lib/media";
 import { IProductImage } from "@/models/Product";
 import { requireAdminSession } from "@/lib/auth";
 
@@ -54,9 +54,9 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const product = await Product.findById(id);
     if (!product) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
 
-    // Delete all Cloudinary images
+    // Delete all stored images
     for (const img of product.images as IProductImage[]) {
-      if (img.publicId) await deleteFromCloudinary(img.publicId);
+      if (img.publicId) await deleteMedia(img.publicId);
     }
 
     await Product.findByIdAndDelete(id);

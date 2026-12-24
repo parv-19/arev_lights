@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Brochure from "@/models/Brochure";
 import { requireAdminSession } from "@/lib/auth";
-import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { deleteMedia } from "@/lib/media";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -44,8 +44,8 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const brochure = await Brochure.findById(id);
     if (!brochure) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
 
-    if (brochure.pdfPublicId) await deleteFromCloudinary(brochure.pdfPublicId, "raw");
-    if (brochure.previewImage?.publicId) await deleteFromCloudinary(brochure.previewImage.publicId);
+    if (brochure.pdfPublicId) await deleteMedia(brochure.pdfPublicId, "raw");
+    if (brochure.previewImage?.publicId) await deleteMedia(brochure.previewImage.publicId);
 
     await Brochure.findByIdAndDelete(id);
     return NextResponse.json({ success: true, message: "Deleted" });

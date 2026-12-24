@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Brand from "@/models/Brand";
 import { requireAdminSession } from "@/lib/auth";
-import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { deleteMedia } from "@/lib/media";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -30,7 +30,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const { id } = await params;
     const brand = await Brand.findById(id);
     if (!brand) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
-    if (brand.logo?.publicId) await deleteFromCloudinary(brand.logo.publicId);
+    if (brand.logo?.publicId) await deleteMedia(brand.logo.publicId);
     await Brand.findByIdAndDelete(id);
     return NextResponse.json({ success: true, message: "Deleted" });
   } catch (error) {

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/db";
 import Project from "@/models/Project";
 import { requireAdminSession } from "@/lib/auth";
-import { deleteFromCloudinary } from "@/lib/cloudinary";
+import { deleteMedia } from "@/lib/media";
 
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -45,7 +45,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     if (!project) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
 
     for (const img of project.images as { url: string; publicId: string }[]) {
-      if (img.publicId) await deleteFromCloudinary(img.publicId);
+      if (img.publicId) await deleteMedia(img.publicId);
     }
 
     await Project.findByIdAndDelete(id);

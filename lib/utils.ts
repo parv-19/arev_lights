@@ -59,7 +59,7 @@ export function cn(...classes: (string | undefined | null | false)[]): string {
 }
 
 /**
- * Upload a file to Cloudinary via the /api/upload endpoint.
+ * Upload a file via the /api/upload endpoint (stored in MongoDB GridFS).
  */
 export async function uploadFile(
   file: File,
